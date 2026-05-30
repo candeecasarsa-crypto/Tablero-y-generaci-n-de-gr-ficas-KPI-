@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Semáforo de Productos</title>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family: Arial, sans-serif; padding: 1rem; background:#f9f9f9; }
+.tabs { display:flex; gap:8px; margin-bottom:1.5rem; border-bottom:1px solid #ddd; }
+.tab { padding:8px 16px; font-size:14px; cursor:pointer; border:none; background:none; color:#666; border-bottom:2px solid transparent; margin-bottom:-1px; }
+.tab.active { color:#111; font-weight:500; border-bottom:2px solid #111; }
+.panel { display:none; } .panel.active { display:block; }
+.upload-area { border:1.5px dashed #ccc; border-radius:8px; padding:2rem; text-align:center; cursor:pointer; background:#fff; margin-bottom:1.5rem; }
+.upload-btn { font-size:13px; padding:8px 16px; border:1px solid #ccc; border-radius:6px; cursor:pointer; background:none; margin-top:10px; }
+.threshold-box { display:flex; gap:8px; align-items:center; background:#f0f0f0; border-radius:8px; padding:8px 12px; margin-bottom:1rem; flex-wrap:wrap; }
+.threshold-chip { font-size:12px; padding:3px 10px; border-radius:20px; font-weight:500; background:#fff; border:1px solid #ddd; display:flex; align-items:center; gap:4px; }
+.threshold-chip input[type=number] { width:44px; border:none; background:none; font-size:12px; font-weight:500; padding:0; text-align:center; }
+.quadrant-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:1.5rem; }
+.quadrant-box { border-radius:8px; padding:14px; border:1px solid #ddd; }
+.q-green  { background:#EAF3DE; border-color:#C0DD97; } .q-amber  { background:#FAEEDA; border-color:#FAC775; }
+.q-red    { background:#FCEBEB; border-color:#F7C1C1; } .q-darkred{ background:#f7c1c1; border-color:#F09595; }
+.q-green .q-title,.q-green .q-count{color:#3B6D11;} .q-green .q-desc{color:#639922;}
+.q-amber .q-title,.q-amber .q-count{color:#854F0B;} .q-amber .q-desc{color:#BA7517;}
+.q-red .q-title,.q-red .q-count{color:#A32D2D;} .q-red .q-desc{color:#993C1D;}
+.q-darkred .q-title,.q-darkred .q-count{color:#501313;} .q-darkred .q-desc{color:#A32D2D;}
+.q-title{font-size:12px;font-weight:500;margin-bottom:4px;} .q-desc{font-size:11px;}
+.q-count{font-size:22px;font-weight:500;margin-top:4px;}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;}
+.product-card{background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:12px 14px;}
+.product-card.near-best{border:1.5px solid #C0DD97;}
+.indicator{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;flex-shrink:0;}
+.pname{font-size:13px;font-weight:500;} .pmeta{font-size:11px;color:#666;margin-top:4px;}
+.pvals{display:flex;gap:12px;margin-top:8px;} .pval{font-size:12px;font-weight:500;} .plabel{font-size:10px;color:#888;}
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:20px;font-weight:500;margin-top:6px;}
+.badge-green{background:#EAF3DE;color:#3B6D11;} .badge-amber{background:#FAEEDA;color:#854F0B;}
+.badge-red{background:#FCEBEB;color:#A32D2D;} .badge-darkred{background:#f7c1c1;color:#501313;}
+.progress-bar-bg{height:4px;background:#e5e5e5;border-radius:2px;margin-top:6px;}
+.progress-bar{height:4px;border-radius:2px;}
+.costo-estimado{font-size:10px;color:#854F0B;background:#FAEEDA;padding:2px 6px;border-radius:8px;margin-left:4px;}
+.date-filter-box{display:flex;gap:8px;align-items:center;background:#f0f0f0;border-radius:8px;padding:8px 12px;margin-bottom:1rem;flex-wrap:wrap;}
+.date-filter-box label{font-size:12px;color:#666;}
+.date-filter-box select{font-size:13px;padding:5px 8px;border-radius:6px;border:1px solid #ddd;background:#fff;}
+.periodo-badge{font-size:12px;font-weight:500;padding:3px 10px;background:#fff;border:1px solid #ddd;border-radius:20px;}
+.filters-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:1rem;}
+.filters-row select{font-size:13px;padding:6px 10px;border-radius:6px;border:1px solid #ddd;background:#fff;}
+.formula-note{font-size:11px;background:#f5f5f5;border-radius:6px;padding:6px 10px;color:#666;margin-bottom:1rem;}
+.calc-select{width:100%;font-size:14px;margin-bottom:0.5rem;padding:8px 10px;border-radius:6px;border:1px solid #ddd;background:#fff;}
+.canal-filter{width:100%;font-size:13px;margin-bottom:1rem;padding:7px 10px;border-radius:6px;border:1px solid #ddd;background:#fff;}
+.calc-card{background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:1.25rem;margin-bottom:1rem;}
+.section-title{font-size:12px;font-weight:500;color:#666;text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px;}
+.manual-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem;}
+.input-group{display:flex;flex-direction:column;gap:4px;}
+.input-group label{font-size:12px;color:#666;}
+.input-group input{font-size:14px;padding:7px 10px;border-radius:6px;border:1px solid #ddd;width:100%;}
+.slider-row{display:flex;align-items:center;gap:10px;margin-bottom:.75rem;}
+.slider-label{font-size:13px;color:#666;width:120px;flex-shrink:0;}
+.slider-val{font-size:13px;font-weight:500;width:60px;text-align:right;flex-shrink:0;}
+.result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:1rem;}
+.result-metric{background:#f5f5f5;border-radius:6px;padding:10px 12px;}
+.rlabel{font-size:11px;color:#666;margin-bottom:4px;} .rval{font-size:17px;font-weight:500;}
+.rval.good{color:#3B6D11;} .rval.bad{color:#A32D2D;}
+.divider{height:1px;background:#e5e5e5;margin:1rem 0;}
+.hint{font-size:12px;color:#666;margin-top:8px;font-style:italic;}
+.recargo-note{font-size:11px;color:#185FA5;background:#E6F1FB;border-radius:6px;padding:3px 8px;}
+.table-wrap{overflow-x:auto;margin-top:1rem;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;color:#666;font-weight:500;white-space:nowrap;}
+td{padding:7px 10px;border-bottom:1px solid #f0f0f0;white-space:nowrap;}
+tr:hover td{background:#fafafa;}
+.empty-state{text-align:center;padding:3rem 1rem;color:#666;font-size:14px;}
+.info-row{display:flex;gap:6px;font-size:11px;color:#666;margin-bottom:12px;flex-wrap:wrap;}
+.info-chip{background:#f5f5f5;padding:3px 8px;border-radius:20px;}
+</style>
+</head>
+<body>
+<div style="padding:0.5rem 0;">
+
+<div class="threshold-box">
+  <span style="font-size:12px;color:#666;">Umbrales:</span>
+  <span class="threshold-chip">Margen alto ≥ <input type="number" id="thresh-marg" value="30" min="-100" max="100" step="1" oninput="onThresholdChange()">%</span>
+  <span class="threshold-chip">Descuento bajo ≤ <input type="number" id="thresh-desc" value="20" min="-50" max="80" step="1" oninput="onThresholdChange()">%</span>
+  <span style="font-size:11px;color:#aaa;">— editables</span>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('semaforo',this)">🚦 Semáforo</button>
+  <button class="tab" onclick="showTab('calculadora',this)">🧮 Calculadora</button>
+  <button class="tab" onclick="showTab('tabla',this)">📋 Tabla</button>
+</div>
+
+<div id="panel-semaforo" class="panel active">
+  <div class="upload-area" id="upload-area" onclick="document.getElementById('fileInput').click()">
+    <div style="font-size:24px;margin-bottom:8px;">📂</div>
+    <div style="font-size:14px;font-weight:500;margin-bottom:4px;">Cargar Excel (.xlsx o .csv)</div>
+    <div style="font-size:12px;color:#666;">Date · SKU · Articulo · Categoria · Marca · Canal · Venta_PSL · Venta_Neta · Descuento_%</div>
+    <button class="upload-btn" onclick="event.stopPropagation();loadSampleData()">Usar datos de ejemplo</button>
+  </div>
+  <input type="file" id="fileInput" accept=".xlsx,.csv,.xls" style="display:none;" onchange="handleFile(event)">
+  <div id="semaforo-content" style="display:none;">
+    <div class="date-filter-box">
+      <span>📅</span>
+      <label>Año</label><select id="filter-anio" onchange="onDateFilterChange()"><option value="">Todos los años</option></select>
+      <label>Mes</label><select id="filter-mes" onchange="onDateFilterChange()"><option value="">Todos los meses</option></select>
+      <span id="periodo-badge" class="periodo-badge" style="display:none;"></span>
+      <button onclick="clearDateFilter()" style="font-size:12px;padding:3px 10px;border-radius:20px;border:1px solid #ddd;background:none;cursor:pointer;">✕ Limpiar</button>
+    </div>
+    <div class="quadrant-grid" id="quadrant-summary"></div>
+    <div class="filters-row">
+      <select id="filter-canal" onchange="renderCards()"><option value="">Todos los canales</option></select>
+      <select id="filter-cat"   onchange="renderCards()"><option value="">Todas las categorías</option></select>
+      <select id="filter-marca" onchange="renderCards()"><option value="">Todas las marcas</option></select>
+      <select id="filter-quad"  onchange="renderCards()">
+        <option value="">Todos los cuadrantes</option>
+        <option value="A">🟢 Margen alto · Dscto. bajo</option>
+        <option value="B">🟡 Margen alto · Dscto. alto</option>
+        <option value="C">🔴 Margen bajo · Dscto. bajo</option>
+        <option value="D">⛔ Margen bajo · Dscto. alto</option>
+      </select>
+      <label style="font-size:12px;color:#666;display:flex;align-items:center;gap:5px;cursor:pointer;">
+        <input type="checkbox" id="filter-near" onchange="renderCards()"> Solo oportunidades
+      </label>
+    </div>
+    <div class="product-grid" id="product-grid"></div>
+  </div>
+</div>
+
+<div id="panel-calculadora" class="panel">
+  <div id="calc-no-data" class="empty-state">🧮<br><br>Primero cargá datos o usá el ejemplo en Semáforo.</div>
+  <div id="calc-content" style="display:none;">
+    <div class="formula-note">ℹ️ Margen = (Venta_Neta − Costo) / Venta_Neta &nbsp;·&nbsp; Descuento = (Venta_PSL − Venta_Neta) / Venta_PSL</div>
+    <div style="margin-bottom:1rem;">
+      <div class="section-title">Seleccionar artículo y canal</div>
+      <select class="calc-select" id="calc-product-select" onchange="onCalcProductChange()"></select>
+      <select class="canal-filter" id="calc-canal-select" onchange="updateCalc()"><option value="">Promedio todos los canales</option></select>
+    </div>
+    <div id="calc-info-row" class="info-row"></div>
+    <div class="calc-card">
+      <div class="section-title">Modificar valores manualmente (opcional)</div>
+      <div class="manual-inputs">
+        <div class="input-group"><label>Venta PSL ($)</label><input type="number" id="manual-psl" placeholder="Ej: 10000" oninput="updateCalc()"></div>
+        <div class="input-group"><label>Costo unitario ($)</label><input type="number" id="manual-costo" placeholder="Ej: 4000" oninput="updateCalc()"></div>
+      </div>
+      <div class="hint">Si dejás vacío se usan los datos de la base. Costo estimado se indica con 🟡.</div>
+    </div>
+    <div class="calc-card">
+      <div class="section-title">Datos actuales</div>
+      <div id="current-data" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1rem;"></div>
+      <div class="divider"></div>
+      <div class="section-title">Simular descuento / recargo</div>
+      <div class="slider-row">
+        <span class="slider-label">Descuento_%</span>
+        <input type="range" min="-30" max="70" step="1" value="15" id="sim-descuento" style="flex:1;" oninput="syncSlider();updateCalc()">
+        <span class="slider-val" id="sim-desc-val">15%</span>
+      </div>
+      <div style="margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:12px;color:#666;">Valor exacto:</span>
+        <input type="number" id="sim-desc-manual" value="15" min="-30" max="70" step="0.1"
+          style="width:72px;font-size:13px;padding:4px 8px;border-radius:6px;border:1px solid #ddd;" oninput="syncManual()">
+        <span style="font-size:12px;color:#666;">%</span>
+        <span id="recargo-label"></span>
+      </div>
+      <div class="result-grid" id="sim-results"></div>
+      <div id="scenario-indicator" style="margin-top:12px;"></div>
+      <div class="hint" id="calc-hint"></div>
+    </div>
+    <div class="calc-card">
+      <div class="section-title">Descuento máximo para escenario óptimo</div>
+      <div id="threshold-analysis"></div>
+    </div>
+  </div>
+</div>
+
+<div id="panel-tabla" class="panel">
+  <div id="tabla-no-data" class="empty-state">📋<br><br>Primero cargá datos o usá el ejemplo.</div>
+  <div id="tabla-content" style="display:none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px;">
+      <div class="section-title" style="margin:0;">Todos los artículos</div>
+      <input type="text" id="tabla-search" placeholder="Buscar artículo, SKU..."
+        style="font-size:13px;padding:6px 10px;width:200px;border:1px solid #ddd;border-radius:6px;" oninput="renderTable()">
+    </div>
+    <div class="table-wrap"><table id="main-table"><thead></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+let allData=[];
+let MARG_THRESH=30,DESC_THRESH=20;
+const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const CAT_COST_PCT={'Proteínas':0.48,'Suplementos':0.42,'Vitaminas':0.38,'Alimentos':0.55,'Accesorios':0.35,'Higiene':0.50,'Cosmética':0.40,'OTC':0.45,'default':0.45};
+const QUAD_CONFIG={
+  A:{label:'Margen alto · Dscto. bajo',cls:'q-green',badgeCls:'badge-green',dot:'#639922',action:'Cuidar y escalar'},
+  B:{label:'Margen alto · Dscto. alto',cls:'q-amber',badgeCls:'badge-amber',dot:'#BA7517',action:'Dinero fácil de recuperar: bajar descuento'},
+  C:{label:'Margen bajo · Dscto. bajo',cls:'q-red',badgeCls:'badge-red',dot:'#E24B4A',action:'Revisar precios / costos'},
+  D:{label:'Margen bajo · Dscto. alto',cls:'q-darkred',badgeCls:'badge-darkred',dot:'#A32D2D',action:'Eliminar descuento o SKU'}
+};
+function getCostPct(cat){return CAT_COST_PCT[cat]||CAT_COST_PCT['default'];}
+function estimarCosto(p,c){return Math.round(p*getCostPct(c));}
+function calcMargen(n,c){return n>0?(n-c)/n*100:0;}
+function calcDescPct(p,n){return p>0?(p-n)/p*100:0;}
+function fmtDesc(v){return v<0?v.toFixed(1)+'% (recargo)':v===0?'0%':v.toFixed(1)+'%';}
+function fmtMoney(v){return'$'+Math.round(v).toLocaleString('es-AR');}
+function fmtPct(v){return v.toFixed(1)+'%';}
+function classify(m,d){if(m>=MARG_THRESH&&d<=DESC_THRESH)return'A';if(m>=MARG_THRESH&&d>DESC_THRESH)return'B';if(m<MARG_THRESH&&d<=DESC_THRESH)return'C';return'D';}
+function isNear(m,d){const q=classify(m,d);if(q==='B')return(d-DESC_THRESH)<=8;if(q==='C')return(MARG_THRESH-m)<=8;return false;}
+function costoEfectivo(d){if(d.costo_real&&d.costo_real>0)return{val:d.costo_real,estimado:false};return{val:estimarCosto(d.venta_psl,d.categoria),estimado:true};}
+function enrichRecord(d){
+  const c=costoEfectivo(d);d.costo=c.val;d.costo_estimado=c.estimado;
+  const n=d.venta_neta>0?d.venta_neta:Math.round(d.venta_psl*(1-d.desc_pct/100));
+  d.venta_neta=n;d.margen=parseFloat(calcMargen(n,d.costo).toFixed(1));
+  d.cuadrante=classify(d.margen,d.desc_pct);d.nearBest=isNear(d.margen,d.desc_pct);return d;
+}
+function parseDate(val){
+  if(!val)return null;
+  if(typeof val==='number'){const dd=new Date(Math.round((val-25569)*86400*1000));return{anio:dd.getUTCFullYear(),mes:dd.getUTCMonth()+1};}
+  const s=String(val).trim();
+  let m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);if(m)return{anio:+m[3],mes:+m[2]};
+  m=s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);if(m)return{anio:+m[1],mes:+m[2]};
+  m=s.match(/^(\d{1,2})[\/\-](\d{4})$/);if(m)return{anio:+m[2],mes:+m[1]};return null;
+}
+function showTab(id,btn){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById('panel-'+id).classList.add('active');btn.classList.add('active');}
+function onThresholdChange(){MARG_THRESH=parseFloat(document.getElementById('thresh-marg').value)||30;DESC_THRESH=parseFloat(document.getElementById('thresh-desc').value)||20;if(allData.length){allData.forEach(d=>{d.cuadrante=classify(d.margen,d.desc_pct);d.nearBest=isNear(d.margen,d.desc_pct);});renderAll();updateCalc();}}
+function syncSlider(){document.getElementById('sim-desc-manual').value=document.getElementById('sim-descuento').value;}
+function syncManual(){const v=parseFloat(document.getElementById('sim-desc-manual').value);if(!isNaN(v)){document.getElementById('sim-descuento').value=Math.min(70,Math.max(-30,v));updateCalc();}}
+function onDateFilterChange(){const anio=document.getElementById('filter-anio').value,mes=document.getElementById('filter-mes').value,badge=document.getElementById('periodo-badge');if(anio||mes){badge.textContent=[mes?MESES[+mes-1]:'',anio].filter(Boolean).join(' ');badge.style.display='inline-block';}else badge.style.display='none';renderAll();}
+function clearDateFilter(){document.getElementById('filter-anio').value='';document.getElementById('filter-mes').value='';document.getElementById('periodo-badge').style.display='none';renderAll();}
+function renderAll(){renderQuadrantSummary();renderCards();renderTable();}
+function getDateFiltered(){const anio=document.getElementById('filter-anio').value,mes=document.getElementById('filter-mes').value;return allData.filter(d=>(!anio||!d.anio||String(d.anio)===anio)&&(!mes||!d.mes||String(d.mes)===mes));}
+function getFiltered(){const canal=document.getElementById('filter-canal').value,cat=document.getElementById('filter-cat').value,marca=document.getElementById('filter-marca').value,quad=document.getElementById('filter-quad').value,near=document.getElementById('filter-near').checked;return getDateFiltered().filter(d=>(!canal||d.canal===canal)&&(!cat||d.categoria===cat)&&(!marca||d.marca===marca)&&(!quad||d.cuadrante===quad)&&(!near||d.nearBest));}
+function populateDateFilters(){const anios=[...new Set(allData.map(d=>d.anio).filter(Boolean))].sort();const meses=[...new Set(allData.map(d=>d.mes).filter(Boolean))].sort((a,b)=>a-b);document.getElementById('filter-anio').innerHTML='<option value="">Todos los años</option>'+anios.map(a=>`<option value="${a}">${a}</option>`).join('');document.getElementById('filter-mes').innerHTML='<option value="">Todos los meses</option>'+meses.map(m=>`<option value="${m}">${MESES[m-1]}</option>`).join('');}
+function loadSampleData(){
+  const raw=[
+    ['SKU001','Proteína Whey 1kg','Proteínas','MarcaA','Salud',15000,12,'2024-01-15'],['SKU001','Proteína Whey 1kg','Proteínas','MarcaA','DTC',15000,10,'2024-02-10'],
+    ['SKU002','Creatina 500g','Suplementos','MarcaB','Especializado',8000,15,'2024-01-20'],['SKU002','Creatina 500g','Suplementos','MarcaB','Salud',8000,18,'2024-03-05'],
+    ['SKU003','Vitamina D3 2000UI','Vitaminas','MarcaA','DTC',4500,8,'2024-02-18'],['SKU003','Vitamina D3 2000UI','Vitaminas','MarcaA','Salud',4500,10,'2024-04-12'],
+    ['SKU004','Omega-3 90caps','Vitaminas','MarcaC','COMEX',6000,14,'2024-01-08'],['SKU005','Shaker Premium 1L','Accesorios','MarcaD','DTC',3500,12,'2024-03-22'],
+    ['SKU006','Granola fit 500g','Alimentos','MarcaB','Salud',2800,16,'2024-02-28'],['SKU007','Colágeno 300g','Suplementos','MarcaA','Especializado',9500,19,'2024-04-01'],
+    ['SKU008','Proteína Whey 2kg','Proteínas','MarcaA','Moderno',28000,32,'2024-01-30'],['SKU008','Proteína Whey 2kg','Proteínas','MarcaA','COMEX',28000,35,'2024-05-15'],
+    ['SKU009','Pre-entreno 250g','Suplementos','MarcaC','Moderno',12000,28,'2024-03-10'],['SKU009','Pre-entreno 250g','Suplementos','MarcaC','DTC',12000,25,'2024-06-20'],
+    ['SKU010','Multivitamínico Fx','Vitaminas','MarcaB','COMEX',5500,40,'2024-02-05'],['SKU010','Multivitamínico Fx','Vitaminas','MarcaB','Moderno',5500,36,'2024-05-25'],
+    ['SKU011','Barra proteica x12','Alimentos','MarcaD','COMEX',18000,24,'2024-04-18'],['SKU012','Guantes gym Pro','Accesorios','MarcaC','Moderno',4200,22,'2024-06-05'],
+    ['SKU019','Zinc + Magnesio','Vitaminas','MarcaA','COMEX',3800,30,'2024-03-15'],['SKU020','Glutamina 500g','Suplementos','MarcaB','Moderno',10500,27,'2024-01-25'],
+    ['SKU013','BCAA 300g','Proteínas','MarcaD','Salud',7500,10,'2024-05-08'],['SKU013','BCAA 300g','Proteínas','MarcaD','Especializado',7500,14,'2024-06-12'],
+    ['SKU014','Vitamina C 1000mg','Vitaminas','MarcaA','Salud',3200,8,'2024-02-22'],['SKU014','Vitamina C 1000mg','Vitaminas','MarcaA','Moderno',3200,12,'2024-04-30'],
+    ['SKU015','Snack proteico x6','Alimentos','MarcaB','DTC',1800,15,'2024-01-12'],['SKU015','Snack proteico x6','Alimentos','MarcaB','Salud',1800,18,'2024-06-08'],
+    ['SKU016','Correa lumbar','Accesorios','MarcaC','Especializado',5500,10,'2024-03-28'],['SKU017','Hierro quelato','Vitaminas','MarcaD','DTC',2900,12,'2024-05-18'],
+    ['SKU018','Probióticos 30caps','Suplementos','MarcaA','Salud',6800,16,'2024-04-22'],['SKU021','Magnesio 60caps','Vitaminas','MarcaB','Salud',3500,9,'2024-02-14'],
+    ['SKU022','Complejo B forte','Vitaminas','MarcaC','COMEX',4000,38,'2024-01-18'],['SKU022','Complejo B forte','Vitaminas','MarcaC','Moderno',4000,42,'2024-06-25'],
+    ['SKU023','Proteína Vegana 1kg','Proteínas','MarcaD','COMEX',16000,35,'2024-03-08'],['SKU023','Proteína Vegana 1kg','Proteínas','MarcaD','Moderno',16000,40,'2024-05-30'],
+    ['SKU024','Barra cereal x6','Alimentos','MarcaA','COMEX',5000,30,'2024-04-08'],['SKU024','Barra cereal x6','Alimentos','MarcaA','Moderno',5000,34,'2024-02-08'],
+    ['SKU025','Bolso gym 30L','Accesorios','MarcaB','COMEX',8500,28,'2024-06-15'],
+    ['SKU026','L-Carnitina 500ml','Suplementos','MarcaC','COMEX',11000,35,'2024-03-20'],['SKU026','L-Carnitina 500ml','Suplementos','MarcaC','Moderno',11000,38,'2024-05-05'],
+    ['SKU027','Whey Isolate 1kg','Proteínas','MarcaB','Moderno',22000,32,'2024-01-05'],
+  ];
+  allData=raw.map(([sku,art,cat,marca,canal,psl,dp,fecha])=>{const di=parseDate(fecha);return enrichRecord({sku,articulo:art,categoria:cat,marca,canal,venta_psl:psl,venta_neta:Math.round(psl*(1-dp/100)),desc_pct:dp,costo_real:estimarCosto(psl,cat),anio:di?.anio||null,mes:di?.mes||null});});
+  initDashboard();
+}
+function handleFile(event){const file=event.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array'});processRawData(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}));}catch(err){alert('Error al leer el archivo.');}};reader.readAsArrayBuffer(file);}
+function findCol(keys,candidates){for(const c of candidates){const f=keys.find(k=>k.toLowerCase().replace(/[_\s]/g,'').includes(c.toLowerCase().replace(/[_\s]/g,'')));if(f)return f;}return null;}
+function processRawData(raw){
+  if(!raw.length)return;
+  const keys=Object.keys(raw[0]);
+  const cSKU=findCol(keys,['sku','codigo','code']),cArt=findCol(keys,['articulo','article','producto','descripcion','nombre','item']),cCat=findCol(keys,['categoria','category','rubro','linea']),cMarca=findCol(keys,['marca','brand']),cCanal=findCol(keys,['canal','channel','segmento']),cPSL=findCol(keys,['ventapsl','venta_psl','psl','preciolista','precio_lista']),cNeta=findCol(keys,['ventaneta','venta_neta','neta','precioneto']),cDesc=findCol(keys,['descuento_%','descuento_pct','desc_%','dto_%','descuento%']),cCosto=findCol(keys,['costo','cost']),cFecha=findCol(keys,['date','fecha','periodo']);
+  allData=raw.map(r=>{const psl=parseFloat(r[cPSL]||0),neta=parseFloat(r[cNeta]||0);let dp=cDesc?parseFloat(r[cDesc]||0):null;if(dp!==null&&dp>0&&dp<=1)dp=dp*100;if((dp===null||isNaN(dp))&&psl&&neta)dp=calcDescPct(psl,neta);dp=parseFloat((dp||0).toFixed(1));const cat=r[cCat]||'Sin categoría',di=cFecha?parseDate(r[cFecha]):null;return enrichRecord({sku:r[cSKU]||'',articulo:r[cArt]||'Sin nombre',categoria:cat,marca:r[cMarca]||'',canal:r[cCanal]||'General',venta_psl:psl,venta_neta:neta,desc_pct:dp,costo_real:cCosto?parseFloat(r[cCosto]||0):0,anio:di?.anio||null,mes:di?.mes||null});}).filter(r=>!isNaN(r.margen));
+  initDashboard();
+}
+function initDashboard(){
+  const canales=[...new Set(allData.map(d=>d.canal))].sort(),cats=[...new Set(allData.map(d=>d.categoria))].sort(),marcas=[...new Set(allData.map(d=>d.marca).filter(Boolean))].sort();
+  document.getElementById('filter-canal').innerHTML='<option value="">Todos los canales</option>'+canales.map(c=>`<option>${c}</option>`).join('');
+  document.getElementById('filter-cat').innerHTML='<option value="">Todas las categorías</option>'+cats.map(c=>`<option>${c}</option>`).join('');
+  document.getElementById('filter-marca').innerHTML='<option value="">Todas las marcas</option>'+marcas.map(c=>`<option>${c}</option>`).join('');
+  document.getElementById('upload-area').style.display='none';
+  ['semaforo-content','calc-content','tabla-content'].forEach(id=>document.getElementById(id).style.display='block');
+  ['calc-no-data','tabla-no-data'].forEach(id=>document.getElementById(id).style.display='none');
+  populateDateFilters();populateCalcSelect();renderAll();
+}
+function renderQuadrantSummary(){
+  const data=getDateFiltered(),counts={A:0,B:0,C:0,D:0},skus={A:new Set(),B:new Set(),C:new Set(),D:new Set()};
+  data.forEach(d=>{counts[d.cuadrante]++;skus[d.cuadrante].add(d.articulo);});
+  const actions={A:'Cuidar · Premium · Aumentar volumen',B:'Dinero fácil de recuperar · Bajar descuento',C:'Ir a costos · Revisar precios',D:'Eliminar descuento · Revisar SKU'};
+  const labels={A:'🟢 Margen alto · Dscto. bajo',B:'🟡 Margen alto · Dscto. alto',C:'🔴 Margen bajo · Dscto. bajo',D:'⛔ Margen bajo · Dscto. alto'};
+  const near=data.filter(d=>d.nearBest).length;
+  document.getElementById('quadrant-summary').innerHTML=Object.entries(counts).map(([q,cnt])=>`<div class="quadrant-box ${QUAD_CONFIG[q].cls}"><div class="q-title">${labels[q]}</div><div class="q-count">${skus[q].size} <span style="font-size:13px;font-weight:400;">artículos · ${cnt} filas</span></div><div class="q-desc" style="margin-top:4px;">${actions[q]}</div></div>`).join('')+`<div style="grid-column:1/-1;background:#E6F1FB;border:1px solid #BDD6EE;border-radius:8px;padding:10px 14px;font-size:12px;color:#185FA5;">🎯 <strong>${near} registros</strong> cerca del mejor escenario — Margen ≥ ${MARG_THRESH}% · Descuento ≤ ${DESC_THRESH}%</div>`;
+}
+function renderCards(){
+  const data=getFiltered(),grid=document.getElementById('product-grid');
+  if(!data.length){grid.innerHTML='<div style="grid-column:1/-1;text-align:center;color:#666;padding:2rem;">Sin resultados.</div>';return;}
+  const grouped={};data.forEach(d=>{if(!grouped[d.articulo])grouped[d.articulo]=[];grouped[d.articulo].push(d);});
+  grid.innerHTML=Object.entries(grouped).slice(0,80).map(([art,rows])=>{
+    const avgMarg=rows.reduce((s,r)=>s+r.margen,0)/rows.length,avgDesc=rows.reduce((s,r)=>s+r.desc_pct,0)/rows.length,avgCosto=rows.reduce((s,r)=>s+r.costo,0)/rows.length;
+    const q=classify(avgMarg,avgDesc),near=isNear(avgMarg,avgDesc),cfg=QUAD_CONFIG[q],margPct=Math.min(100,Math.max(0,(avgMarg/70)*100)),hayEst=rows.some(r=>r.costo_estimado);
+    return`<div class="product-card ${near?'near-best':''}"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:4px;"><span style="display:flex;align-items:flex-start;"><span class="indicator" style="background:${cfg.dot};margin-top:3px;"></span><span class="pname">${art}</span></span>${near?'<span style="font-size:10px;background:#E6F1FB;color:#185FA5;padding:2px 6px;border-radius:10px;font-weight:500;white-space:nowrap;">Oportunidad</span>':''}</div><div class="pmeta">${rows[0].categoria} · ${rows[0].marca} · ${rows.length} canal${rows.length>1?'es':''}</div><div class="pvals"><div><div class="plabel">Margen prom.</div><div class="pval" style="color:${avgMarg>=MARG_THRESH?'#3B6D11':'#A32D2D'}">${fmtPct(avgMarg)}</div></div><div><div class="plabel">Dscto. prom.</div><div class="pval" style="color:${avgDesc<=DESC_THRESH?'#3B6D11':'#A32D2D'}">${fmtDesc(avgDesc)}</div></div><div><div class="plabel">Costo${hayEst?' <span class="costo-estimado">est.</span>':''}</div><div class="pval" style="color:#666;">${fmtMoney(avgCosto)}</div></div></div><div class="progress-bar-bg"><div class="progress-bar" style="width:${margPct}%;background:${cfg.dot};"></div></div><span class="badge ${cfg.badgeCls}">${cfg.action}</span></div>`;
+  }).join('');
+}
+function populateCalcSelect(){const arts=[...new Set(allData.map(d=>d.articulo))].sort();document.getElementById('calc-product-select').innerHTML=arts.map(a=>`<option value="${a}">${a}</option>`).join('');onCalcProductChange();}
+function onCalcProductChange(){
+  const art=document.getElementById('calc-product-select').value,rows=allData.filter(d=>d.articulo===art),canales=[...new Set(rows.map(d=>d.canal))].sort();
+  document.getElementById('calc-canal-select').innerHTML='<option value="">Promedio todos los canales</option>'+canales.map(c=>`<option value="${c}">${c}</option>`).join('');
+  document.getElementById('manual-psl').value='';document.getElementById('manual-costo').value='';updateCalc();
+}
+function getCalcRows(){const art=document.getElementById('calc-product-select').value,canal=document.getElementById('calc-canal-select').value,rows=allData.filter(d=>d.articulo===art);return canal?rows.filter(d=>d.canal===canal):rows;}
+function updateCalc(){
+  const rows=getCalcRows();if(!rows.length)return;
+  // COSTO: promedio de todos los registros — nunca rows[0]
+  const avgCostoBase=rows.reduce((s,r)=>s+r.costo,0)/rows.length;
+  const avgPSL=rows.reduce((s,r)=>s+r.venta_psl,0)/rows.length;
+  const avgDesc=rows.reduce((s,r)=>s+r.desc_pct,0)/rows.length;
+  const hayEstimado=rows.every(r=>r.costo_estimado);
+  const mPSL=parseFloat(document.getElementById('manual-psl').value),mCosto=parseFloat(document.getElementById('manual-costo').value);
+  const psl=(!isNaN(mPSL)&&mPSL>0)?mPSL:avgPSL,costo=(!isNaN(mCosto)&&mCosto>0)?mCosto:avgCostoBase,esEst=(!isNaN(mCosto)&&mCosto>0)?false:hayEstimado;
+  const dA=avgDesc,nA=psl*(1-dA/100),mA=parseFloat(calcMargen(nA,costo).toFixed(1)),qA=classify(mA,dA);
+  document.getElementById('calc-info-row').innerHTML=`<span class="info-chip">📦 ${rows[0].categoria}</span><span class="info-chip">🏷️ ${rows[0].marca}</span><span class="info-chip">${rows.length} canal${rows.length>1?'es':''}: ${[...new Set(rows.map(r=>r.canal))].join(', ')}</span>`+(esEst?`<span class="info-chip" style="color:#854F0B;background:#FAEEDA;">🟡 Costo estimado: ${(getCostPct(rows[0].categoria)*100).toFixed(0)}% del PSL (${rows[0].categoria})</span>`:'');
+  const sd=parseFloat(document.getElementById('sim-descuento').value);
+  document.getElementById('sim-desc-val').textContent=fmtDesc(sd);document.getElementById('sim-desc-manual').value=sd;
+  document.getElementById('recargo-label').innerHTML=sd<0?`<span class="recargo-note">↑ Recargo ${Math.abs(sd).toFixed(1)}% sobre lista</span>`:'';
+  document.getElementById('current-data').innerHTML=[{label:'Venta PSL (prom.)',val:fmtMoney(psl)},{label:`Costo${esEst?' <span class="costo-estimado">estimado</span>':''}`,val:fmtMoney(costo)},{label:'Descuento_% (prom.)',val:fmtDesc(dA)},{label:'Venta Neta (prom.)',val:fmtMoney(nA)},{label:'Margen actual',val:fmtPct(mA)},{label:'Cuadrante',val:`<span class="badge ${QUAD_CONFIG[qA].badgeCls}">${qA}</span>`}].map(m=>`<div class="result-metric"><div class="rlabel">${m.label}</div><div class="rval" style="font-size:13px;">${m.val}</div></div>`).join('');
+  const sn=psl*(1-sd/100),sm=parseFloat(calcMargen(sn,costo).toFixed(1)),sq=classify(sm,sd),cfg=QUAD_CONFIG[sq],dt=parseFloat((sm-mA).toFixed(1));
+  document.getElementById('sim-results').innerHTML=`<div class="result-metric"><div class="rlabel">Venta Neta simulada</div><div class="rval">${fmtMoney(sn)}</div></div><div class="result-metric"><div class="rlabel">Margen simulado</div><div class="rval ${sm>=MARG_THRESH?'good':'bad'}">${fmtPct(sm)}</div></div><div class="result-metric"><div class="rlabel">Variación</div><div class="rval ${dt>=0?'good':'bad'}">${dt>=0?'+':''}${dt}pp</div></div>`;
+  document.getElementById('scenario-indicator').innerHTML=`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:12px;color:#666;">Con ${sd<0?'recargo':'dscto.'} ${Math.abs(sd).toFixed(1)}% →</span><span class="badge ${cfg.badgeCls}" style="font-size:12px;padding:5px 12px;">${cfg.label}</span>${sq==='A'?'<span style="font-size:12px;color:#3B6D11;font-weight:500;">✓ Escenario óptimo</span>':''}</div>`;
+  let maxDM=null;for(let d=-30;d<=70;d+=0.5){if(calcMargen(psl*(1-d/100),costo)<MARG_THRESH){maxDM=Math.max(-30,d-0.5);break;}}
+  const od=maxDM!==null?Math.min(maxDM,DESC_THRESH):DESC_THRESH,on=psl*(1-od/100),om=parseFloat(calcMargen(on,costo).toFixed(1));
+  document.getElementById('threshold-analysis').innerHTML=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px;"><div class="result-metric"><div class="rlabel">Dscto. máx. → margen ≥${MARG_THRESH}%</div><div class="rval good">${maxDM!==null?fmtDesc(maxDM):'N/D'}</div></div><div class="result-metric"><div class="rlabel">Dscto. máx. → escenario óptimo 🟢</div><div class="rval good">${fmtDesc(od)}</div></div><div class="result-metric"><div class="rlabel">Venta Neta mínima requerida</div><div class="rval">${fmtMoney(on)}</div></div></div><p class="hint">Con dscto. ${fmtDesc(od)} el margen sería <strong>${fmtPct(om)}</strong>.${esEst?' Costo estimado al '+(getCostPct(rows[0].categoria)*100).toFixed(0)+'% del PSL según categoría '+rows[0].categoria+'.':''}</p>`;
+  document.getElementById('calc-hint').textContent=sq!=='A'?`💡 ${cfg.action}. ${sm<MARG_THRESH?'Faltan '+(MARG_THRESH-sm).toFixed(1)+'pp de margen. ':''}${sd>DESC_THRESH?'Reducir '+(sd-DESC_THRESH).toFixed(1)+'pp de descuento.':''}`:'✅ Escenario óptimo alcanzado.';
+}
+function renderTable(){
+  const search=(document.getElementById('tabla-search')?.value||'').toLowerCase();
+  let data=getFiltered();if(search)data=data.filter(d=>d.articulo.toLowerCase().includes(search)||d.sku.toLowerCase().includes(search)||d.canal.toLowerCase().includes(search));
+  document.querySelector('#main-table thead').innerHTML=`<tr>${['Fecha','SKU','Artículo','Categoría','Marca','Canal','Venta PSL','Costo','Venta Neta','Dscto.%','Margen','Cuadrante'].map(h=>`<th>${h}</th>`).join('')}</tr>`;
+  document.querySelector('#main-table tbody').innerHTML=data.slice(0,150).map(r=>{const cfg=QUAD_CONFIG[r.cuadrante],fechaStr=r.mes&&r.anio?`${MESES[r.mes-1].slice(0,3)} ${r.anio}`:r.anio||'—';return`<tr><td>${fechaStr}</td><td>${r.sku}</td><td>${r.articulo}</td><td>${r.categoria}</td><td>${r.marca}</td><td>${r.canal}</td><td>${fmtMoney(r.venta_psl)}</td><td style="color:#666;">${fmtMoney(r.costo)}${r.costo_estimado?'<span class="costo-estimado">est.</span>':''}</td><td>${fmtMoney(r.venta_neta)}</td><td style="color:${r.desc_pct<=DESC_THRESH?'#3B6D11':'#A32D2D'};font-weight:500;">${fmtDesc(r.desc_pct)}</td><td style="color:${r.margen>=MARG_THRESH?'#3B6D11':'#A32D2D'};font-weight:500;">${fmtPct(r.margen)}</td><td><span class="badge ${cfg.badgeCls}">${r.cuadrante}</span></td></tr>`;}).join('')+(data.length>150?`<tr><td colspan="12" style="text-align:center;color:#666;padding:10px;">Mostrando 150 de ${data.length} filas.</td></tr>`:'');
+}
+</script>
+</body>
+</html>
